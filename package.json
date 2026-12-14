@@ -1,6 +1,6 @@
 {
   "name": "skyline-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "MCP server for SKYLINE, a skyshine dose calculation program: lets an AI write, check and run SKYLINE input decks through the locally installed SKYLINE CLI",
   "type": "module",
   "main": "src/index.js",
@@ -10,7 +10,8 @@
   "scripts": {
     "start": "node src/index.js",
     "test": "node --test \"test/*.test.mjs\"",
-    "test:real": "node --test test/real/real.test.mjs"
+    "test:real": "node --test test/real/real.test.mjs",
+    "test:examples": "node --test --test-concurrency=1 test/real/examples.test.mjs"
   },
   "keywords": [
     "mcp",

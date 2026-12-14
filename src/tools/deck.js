@@ -7,11 +7,16 @@ import { runSkyline } from '../skyline/cli.js';
 import { summarizeScene } from '../skyline/scene.js';
 import { makeTempDir, prepareDeck, relabel, ToolError } from '../workspace.js';
 import { ok, guarded, requireSkyline, checkStarted } from './common.js';
+import { text } from '../text/index.js';
 
-export const deckInput = {
-  deck_yaml: z.string().optional().describe('the deck text (YAML). Give this or deck_path.'),
-  deck_path: z.string().optional().describe('full path of a deck file on this computer. Give this or deck_yaml.'),
-};
+/** The two ways of giving a deck, described in the server's language. */
+export function deckInput(lang) {
+  const P = text(lang).deckParams;
+  return {
+    deck_yaml: z.string().optional().describe(P.deck_yaml),
+    deck_path: z.string().optional().describe(P.deck_path),
+  };
+}
 
 function cleanError(e, deck) {
   const out = { code: e.code, message: relabel(e.message, deck) };
@@ -22,10 +27,10 @@ function cleanError(e, deck) {
 }
 
 /**
- * Run "skyline <deck> --validate" and sort the outcome.
- * @returns {Promise<{valid: boolean, cases: number|null, errors: object[], warnings: object[], notes: string[], dir: string}>}
+ * Run "skyline <deck> --validate" in a fresh folder and sort the outcome.
+ * The caller must call cleanup() (the folder holds the deck and any scene files).
  */
-async function validateDeck(args, ctx, extraArgs = []) {
+export async function validateDeck(args, ctx, extraArgs = []) {
   const { cfg } = ctx;
   const loc = requireSkyline(cfg);
   const tmp = await makeTempDir(cfg.workDir, 'check');
@@ -54,6 +59,8 @@ async function validateDeck(args, ctx, extraArgs = []) {
       valid: res.exitCode === 0,
       cases: m ? Number(m[1]) : null,
       errors, warnings, notes,
+      deck,
+      exe: loc.exe,
       dir: tmp.dir,
       cleanup: tmp.cleanup,
     };
@@ -64,13 +71,14 @@ async function validateDeck(args, ctx, extraArgs = []) {
 }
 
 export function registerDeckTools(server, ctx) {
+  const L = text(ctx.cfg.lang);
+  const TV = L.tools.skyline_validate;
+  const TG = L.tools.skyline_geometry;
+
   server.registerTool('skyline_validate', {
-    title: 'Check a SKYLINE deck',
-    description:
-      'Read and check a SKYLINE input deck without calculating (a few milliseconds). Returns valid: true '
-      + 'with the number of cases, or the errors with code, message, line and column (line and column refer '
-      + 'to the deck text as given). Always check a deck before running it.',
-    inputSchema: deckInput,
+    title: TV.title,
+    description: TV.description,
+    inputSchema: deckInput(ctx.cfg.lang),
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, guarded('skyline_validate', async (args) => {
     const r = await validateDeck(args, ctx);
@@ -78,26 +86,20 @@ export function registerDeckTools(server, ctx) {
     const out = { valid: r.valid, cases: r.cases, errors: r.errors };
     if (r.warnings.length) out.warnings = r.warnings;
     if (r.notes.length) out.notes = r.notes;
-    out.next_step = r.valid
-      ? 'Look at the geometry with skyline_geometry, then run the calculation.'
-      : 'Fix the errors (see skyline_get_input_guide or an example) and check again.';
+    out.next_step = r.valid ? L.next.valid : L.next.invalid;
     return ok(out);
   }));
 
   server.registerTool('skyline_geometry', {
-    title: 'Geometry of a SKYLINE deck',
-    description:
-      'Check a deck and return, for each case, the geometry as SKYLINE reads it: inner bounds of the '
-      + 'building (m), every face with material and thickness (cm) and any sections (windows, doors), the '
-      + 'source points and the detector positions with their horizontal distance from the building centre. '
-      + 'Use it to confirm that the deck describes what was intended before calculating.',
-    inputSchema: deckInput,
+    title: TG.title,
+    description: TG.description,
+    inputSchema: deckInput(ctx.cfg.lang),
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, guarded('skyline_geometry', async (args) => {
     const r = await validateDeck(args, ctx, ['--out-scene-json', 'scene.json']);
     try {
       if (!r.valid) {
-        return ok({ valid: false, errors: r.errors, next_step: 'Fix the errors and try again.' });
+        return ok({ valid: false, errors: r.errors, next_step: L.next.invalid });
       }
       const files = (await fsp.readdir(r.dir))
         .filter((n) => /^scene(_\d+)?\.json$/.test(n))

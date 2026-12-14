@@ -90,3 +90,15 @@ test('info: data that are not there are reported', { skip }, async () => {
     await t.client.close();
   }
 });
+
+test('a quick calculation through the server', { skip }, async () => {
+  const ex = await s.call('skyline_get_example', { name: '02' });
+  const r = await s.call('skyline_run', { deck_yaml: ex.data.deck_yaml, threads: 4, wait_seconds: 110 });
+  assert.equal(r.data.status, 'succeeded', JSON.stringify(r.data.error));
+  const row = r.data.cases[0].summary.find((x) => x.detector === 'X100' && x.dose_type === 'eff_AP');
+  assert.ok(Math.abs(row.total - 2.985e-8) / 2.985e-8 < 6e-4, String(row.total));
+  const d = await s.call('skyline_get_result', { job_id: r.data.job_id, detail: 'detectors', detectors: ['X100'] });
+  const dose = d.data.cases[0].detectors[0].doses.eff_AP;
+  const sumWalls = Object.values(dose.by_wall).reduce((a, b) => a + b, 0);
+  assert.ok(Math.abs(sumWalls - dose.scattered) / dose.scattered < 1e-6, 'by_wall adds up to scattered');
+});

@@ -11,7 +11,15 @@ async function main() {
   const loc = locateSkyline(ctx.cfg);
   if (loc.exe) log.info(`skyline-mcp ${VERSION}; SKYLINE: ${loc.exe}`);
   else log.warn(`skyline-mcp ${VERSION}; ${loc.problem}`);
-  await server.connect(new StdioServerTransport());
+  const transport = new StdioServerTransport();
+  // When the client goes away, stop the calculations of this server: a SKYLINE left
+  // running would keep every core busy.  (Their jobs are marked failed at the next start.)
+  const stop = () => { ctx.jobs?.shutdown(); };
+  transport.onclose = () => { stop(); setTimeout(() => process.exit(0), 500); };
+  process.on('exit', stop);
+  process.on('SIGINT', () => { stop(); process.exit(0); });
+  process.on('SIGTERM', () => { stop(); process.exit(0); });
+  await server.connect(transport);
 }
 
 process.on('unhandledRejection', (r) => {

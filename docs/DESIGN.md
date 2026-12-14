@@ -23,8 +23,9 @@
      本物なしでも回る。本物でのテストは `npm run test:real`。
 - 配布は npm（`npx skyline-mcp`、どの MCP クライアントでも使える）と、Claude Desktop 向けの .mcpb（設定画面で
   skyline.exe の場所を選ぶだけ）。.mcpb にも SKYLINE は入れない。
-- AI に返す文（ツールの説明、入力の手引き）は英語。結果の JSON（`skyline.result`）が英語なので合わせた。
-  結果を説明するときの日本語の用語（スカイシャイン線・直接線・直達線・非散乱線）は手引きに載せた。
+- AI に返す文（ツールの説明、引数の説明、サーバの指示、入力の手引き）は日本語と英語の両方を持ち、
+  `SKYLINE_MCP_LANG`（`ja` / `en`）で選ぶ（利用者の指示 2026-12-15）。`src/text/` に置き、両方の項目がそろっていることをテストで確かめる。
+  エラーのコードと内容は英語のまま（コードは変わらない）。結果の JSON（`skyline.result`）は SKYLINE が英語で出す。
 
 ## CLI の呼び方
 
@@ -41,9 +42,28 @@
 
 1. 骨組み、`skyline_info`、`skyline_get_input_guide`、`skyline_list_examples`、`skyline_get_example`、
    `skyline_validate`、`skyline_geometry`。（済）
-2. ジョブ: `skyline_run`、`skyline_get_result`（状態の確認を兼ねる）、`skyline_cancel_job`。
-   投入した入力をジョブのフォルダに写す、状態を `job.json` に残す、再起動時に実行中だったものは失敗にする、保存期間を過ぎたら消す
-   （poker-mcp の JobManager と同じ）。結果は既定で `summary` と `warnings`、内訳は引数で。警告は省略しない。
-   例題 01〜13 をサイトの例題集の値と照合するテスト。代表的な線源スペクトルを出すツール。
+2. ジョブ: `skyline_run`、`skyline_get_result`（状態の確認とジョブの一覧を兼ねる）、`skyline_cancel_job`。
+   代表的な線源スペクトル `skyline_get_source_spectrum`。日本語の説明。例題 01〜13 をサイトの例題集の値と照合するテスト。（済）
 3. 配布: .mcpb、npm、README の整備。
 4. HTTP（必要になったら。poker-mcp の `mcp_server_http.js` と同じ形）。
+
+## ジョブ（第 2 段階）
+
+- `skyline_run` は、まず `--validate` で検査し、誤りがあればジョブを作らずに誤りを返す。
+- 正しければ入力をジョブのフォルダ（`<作業フォルダ>/jobs/<job_id>/deck.yaml`）に写して並べる。
+  SKYLINE は `deck.yaml --out report.txt --out-json result.json --error-format json` と、与えられたオプションで動かす。
+  オプションは与えられたものだけを渡す（入力に書いた値を、指定のないオプションで上書きしない）。報告の言語は `report_lang`、なければサーバの言語。
+- `wait_seconds`（既定 20 秒、上限 120 秒）のうちに終われば、結果をそのまま返す。終わらなければ `job_id` と、いつ見に来ればよいかを返す。
+  SKYLINE は計算中に進み具合を出さないので、状態は経過時間だけ。
+- 同時に動かすのは既定 1 件。残りは待ち行列。`job.json` に状態を残し、再起動時に実行中だったものは `INTERRUPTED_BY_RESTART` で失敗、
+  待機中だったものは並べ直す。保存期間（既定 7 日）を過ぎた終わったジョブは消す。打ち切りは既定 720 分。
+- MCP クライアントが終わったら、実行中の SKYLINE を止める（全コアを使ったまま残さないため）。
+- 結果（`skyline_get_result`）:
+  - 既定はケースごとの `summary`（検出点 × 線量の種類）、`model`、`monte_carlo`、設定とその出どころ、`how_to_read`。
+  - 警告は省略しない。コード・重さ・ケース・内容が同じものを 1 つにまとめ、該当する検出点と線量の種類を並べる（件数つき）。重いものから。
+  - `attention`: 数値と一緒に必ず伝えるべきもの（`SAFETY_FACTOR_OFF`、`ENCLOSURE_FLOOR_OFF`、`ROOM_ORDER_NOT_VERIFIED`、`REFLECTION_OFF`、
+    `WALL_THINNER_THAN_DATA`、`TOLERANCE_NOT_MET`、および重さ serious のもの）。
+  - `detail: "detectors"` で検出点ごとの内訳（非散乱線・散乱線、粒子・チャネル・成分・面）と `legend`。`detail: "full"` で結果の JSON 全体。
+  - `case`・`detectors`・`dose_types` で絞れる。文字の報告は読まない（書式は変わりうる）。
+- HTTP 版を作るときの注意: いまは `createServer()` ごとに JobManager を作る。HTTP でリクエストごとにサーバを作る形にするなら、
+  JobManager は全体で 1 つにして共有すること。

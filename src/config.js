@@ -10,6 +10,11 @@
 //   SKYLINE_MCP_SCHEMA        input JSON schema (default: <folder of the executable>/schema/skyline_deck.schema.json)
 //   SKYLINE_MCP_ALLOW_PATHS   "1" (default) lets tools read a deck from a file path; "0" accepts
 //                             deck text only (for a server reachable by others, e.g. over HTTP)
+//   SKYLINE_MCP_LANG          en | ja: language of the tool descriptions and the input guide
+//                             (default: SKYLINE_LANG if it is ja, else en)
+//   SKYLINE_MCP_CONCURRENCY   calculations run at the same time (default 1: SKYLINE uses all cores)
+//   SKYLINE_MCP_RETENTION_DAYS  finished jobs are removed after this many days (default 7)
+//   SKYLINE_MCP_JOB_TIMEOUT_MIN a calculation is stopped after this many minutes (default 720)
 //   SKYLINE_MCP_LOG           debug | info | warn | error | silent
 
 import os from 'os';
@@ -25,6 +30,11 @@ function nonEmpty(v) {
   return v === undefined || v === null || String(v).trim() === '' ? null : String(v).trim();
 }
 
+function pickLang(env) {
+  const v = (nonEmpty(env.SKYLINE_MCP_LANG) || nonEmpty(env.SKYLINE_LANG) || 'en').toLowerCase();
+  return v.startsWith('ja') ? 'ja' : 'en';
+}
+
 export function loadConfig(env = process.env) {
   return {
     exe: nonEmpty(env.SKYLINE_EXE),
@@ -34,5 +44,9 @@ export function loadConfig(env = process.env) {
     examplesDir: nonEmpty(env.SKYLINE_MCP_EXAMPLES_DIR),
     schemaFile: nonEmpty(env.SKYLINE_MCP_SCHEMA),
     allowPaths: (nonEmpty(env.SKYLINE_MCP_ALLOW_PATHS) ?? '1') !== '0',
+    lang: pickLang(env),
+    concurrency: intOrNull(env.SKYLINE_MCP_CONCURRENCY) ?? 1,
+    retentionDays: intOrNull(env.SKYLINE_MCP_RETENTION_DAYS) ?? 7,
+    jobTimeoutMs: (intOrNull(env.SKYLINE_MCP_JOB_TIMEOUT_MIN) ?? 720) * 60_000,
   };
 }

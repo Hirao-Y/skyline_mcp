@@ -2,23 +2,22 @@ import fs from 'fs';
 import fsp from 'fs/promises';
 import { z } from 'zod';
 import { locateSkyline, installFiles } from '../skyline/cli.js';
-import { INPUT_GUIDE, DOSE_TYPES } from '../guide.js';
+import { text, DOSE_TYPES, LANGS } from '../text/index.js';
 import { ok, guarded } from './common.js';
 
 export function registerGuide(server, ctx) {
+  const T = text(ctx.cfg.lang).tools.skyline_get_input_guide;
   server.registerTool('skyline_get_input_guide', {
-    title: 'How to write a SKYLINE deck',
-    description:
-      'Return a short guide to the SKYLINE input deck (YAML, schema_version 3): building, walls and '
-      + 'materials, source and spectrum forms, detectors and dose types, result-affecting settings, and the '
-      + 'terms used for the results. Set include_schema to also get the full JSON schema of the deck '
-      + '(about 30 kB) from the installed SKYLINE.',
+    title: T.title,
+    description: T.description,
     inputSchema: {
-      include_schema: z.boolean().optional().describe('also return the JSON schema of the deck (default false)'),
+      include_schema: z.boolean().optional().describe(T.params.include_schema),
+      lang: z.enum(LANGS).optional().describe(T.params.lang),
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
-  }, guarded('skyline_get_input_guide', async ({ include_schema = false }) => {
-    const out = { guide_markdown: INPUT_GUIDE, dose_types: DOSE_TYPES };
+  }, guarded('skyline_get_input_guide', async ({ include_schema = false, lang }) => {
+    const l = lang || ctx.cfg.lang;
+    const out = { lang: l, guide_markdown: text(l).guide, dose_types: DOSE_TYPES[l] || DOSE_TYPES.en };
     if (include_schema) {
       const loc = locateSkyline(ctx.cfg);
       const { schemaFile } = installFiles(ctx.cfg, loc.installDir);

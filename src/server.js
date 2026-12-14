@@ -8,6 +8,9 @@ import { registerInfo } from './tools/info.js';
 import { registerGuide } from './tools/guide.js';
 import { registerExamples } from './tools/examples.js';
 import { registerDeckTools } from './tools/deck.js';
+import { registerSources } from './tools/sources.js';
+import { registerJobTools } from './tools/jobs.js';
+import { text } from './text/index.js';
 
 export const VERSION = (() => {
   try {
@@ -17,26 +20,19 @@ export const VERSION = (() => {
   }
 })();
 
-const INSTRUCTIONS = `SKYLINE computes skyshine dose rates (radiation scattered in the air over and through a
-box-shaped building) with the line-beam response function method. These tools call the SKYLINE
-program installed on this computer.
-Typical use: skyline_list_examples / skyline_get_example to start from an example, skyline_get_input_guide
-for the deck format, skyline_validate to check a deck, skyline_geometry to confirm the geometry.
-Dose rates are per hour (pSv/h or pGy/h) and include the source strength in the deck. Always report the
-statistical error and the warnings with any number. The safety factor F is on by default; turn it off only
-when the user asks, and say so with the result.`;
-
 /** @param {{cfg?: object}} [opt] */
 export function createServer(opt = {}) {
   const cfg = opt.cfg || loadConfig();
   const ctx = { cfg, version: VERSION };
   const server = new McpServer(
     { name: 'skyline-mcp', version: VERSION },
-    { capabilities: { tools: {} }, instructions: INSTRUCTIONS },
+    { capabilities: { tools: {} }, instructions: text(cfg.lang).instructions },
   );
   registerInfo(server, ctx);
   registerGuide(server, ctx);
   registerExamples(server, ctx);
+  registerSources(server, ctx);
   registerDeckTools(server, ctx);
+  registerJobTools(server, ctx);
   return { server, ctx };
 }

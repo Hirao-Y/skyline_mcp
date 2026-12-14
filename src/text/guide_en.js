@@ -1,8 +1,5 @@
-// A short guide to writing a SKYLINE deck, for the AI that writes it.
-// The full definition is the JSON schema that comes with SKYLINE (skyline_get_input_guide
-// with include_schema: true).  Keep this in step with the site's "input" page.
-
-export const INPUT_GUIDE = `# Writing a SKYLINE input deck (schema_version 3)
+// The input guide in English. Keep in step with guide_ja.js and the site's input page.
+export const GUIDE_EN = `# Writing a SKYLINE input deck (schema_version 3)
 
 SKYLINE computes skyshine dose rates around a box-shaped building by the line-beam
 response function method. The deck is YAML. Unknown keys are errors (a misspelt key
@@ -56,6 +53,8 @@ source:
 - Spectrum forms: (1) interval bounds + cumulative probability + total_intensity (particles/s);
   (2) \`energies\` + \`intensities\` + \`interpolation: histogram\`; (3) \`lines: [{energy, intensity}]\`
   (e.g. Co-60: 1.173 and 1.332 MeV, intensity per second).
+- Representative source spectra (metal-cask storage, photon and neutron) are given by
+  skyline_get_source_spectrum.
 - Several source points are allowed; intensity_fraction is their relative weight. Volume, surface
   and line sources can be generated as point sets with \`templates\` (uniform, gauss, cylinder,
   plane, line) — see the schema.
@@ -87,22 +86,19 @@ air_density: 0.001205    # g/cm3 (default; the density the data were made at)
 - Keep safety_factor and enclosure_floor on unless the user explicitly asks otherwise; if they
   are turned off, say so with the result. Do not lower room_order below 8 without being asked.
 
-## Reading results (terms used in Japanese site-boundary dose practice)
-- スカイシャイン線 (skyshine): comes over the walls / through the roof and is scattered in air.
-- 直接線 (direct radiation): transmitted through the shield on the source–detector line.
-- 直達線 = skyshine + direct (everything reaching the boundary). 非散乱線 = uncollided.
+## Terms for the results (as defined for Japanese site-boundary dose assessment)
+- スカイシャイン線 (skyshine): does not pass the shield (wall) on the source–detector line, but goes over
+  the wall (or through the roof / thin parts of walls) and is scattered in the atmosphere.
+- 直接線 (direct radiation): everything transmitted through the shield on the source–detector line
+  (scattering at the roof is not included).
+- 直達線 = skyshine + direct radiation (everything reaching the site boundary); easily confused with 直接線.
+- What arrives without interacting with a wall is 非散乱線 (uncollided), not 「直達」.
+- Dose type notation: E(AP), E(ISO), H*(10).
 
 ## Workflow
-1. Start from an example (skyline_list_examples / skyline_get_example).
+1. Start from an example (skyline_list_examples / skyline_get_example); representative source
+   spectra are in skyline_get_source_spectrum.
 2. Check with skyline_validate (errors come with line and column).
 3. Look at the geometry with skyline_geometry before calculating.
+4. Calculate with skyline_run; read the result with skyline_get_result.
 `;
-
-export const DOSE_TYPES = {
-  eff_AP: 'effective dose, AP geometry (ICRP 116), pSv/h',
-  eff_ISO: 'effective dose, ISO geometry (ICRP 116), pSv/h',
-  H10: 'ambient dose equivalent H*(10) (ICRP 74), pSv/h',
-  air_kerma: 'air kerma, photons only, pGy/h',
-  skin: 'skin absorbed dose (ICRP 116), pGy/h',
-  lens: 'eye-lens absorbed dose (ICRP 116), pGy/h',
-};

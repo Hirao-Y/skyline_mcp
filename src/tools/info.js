@@ -2,13 +2,13 @@ import fs from 'fs';
 import { locateSkyline, installFiles, runSkyline } from '../skyline/cli.js';
 import { ok } from './common.js';
 import { guarded } from './common.js';
+import { text } from '../text/index.js';
 
 export function registerInfo(server, ctx) {
+  const T = text(ctx.cfg.lang).tools.skyline_info;
   server.registerTool('skyline_info', {
-    title: 'SKYLINE installation check',
-    description:
-      'Check that the SKYLINE program and its data are found, and report their versions and this '
-      + 'server\'s settings. Call this first when another SKYLINE tool reports SKYLINE_NOT_FOUND or a data error.',
+    title: T.title,
+    description: T.description,
     inputSchema: {},
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, guarded('skyline_info', async () => {
@@ -24,6 +24,9 @@ export function registerInfo(server, ctx) {
         work_dir: cfg.workDir,
         default_threads: cfg.threads ?? 'all cores (SKYLINE default)',
         deck_paths_allowed: cfg.allowPaths,
+        language: cfg.lang,
+        concurrent_jobs: cfg.concurrency,
+        job_retention_days: cfg.retentionDays,
       },
       problems,
     };

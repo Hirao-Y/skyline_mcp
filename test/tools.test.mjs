@@ -15,8 +15,9 @@ const GOOD = 'schema_version: 3\ncases:\n  - title: "a"\n    building: {}\n';
 test('the tools are listed', async () => {
   const { tools } = await s.client.listTools();
   assert.deepEqual(tools.map((t) => t.name).sort(), [
-    'skyline_geometry', 'skyline_get_example', 'skyline_get_input_guide', 'skyline_info',
-    'skyline_list_examples', 'skyline_validate',
+    'skyline_cancel_job', 'skyline_geometry', 'skyline_get_example', 'skyline_get_input_guide',
+    'skyline_get_result', 'skyline_get_source_spectrum', 'skyline_info', 'skyline_list_examples',
+    'skyline_run', 'skyline_validate',
   ]);
   for (const t of tools) assert.ok(t.description.length > 40, t.name);
 });
@@ -75,9 +76,13 @@ test('examples are listed with their titles, and fetched by name or number', asy
   assert.equal(bad.data.error.code, 'EXAMPLE_NOT_FOUND');
 });
 
-test('the input guide, with and without the schema', async () => {
+test('the input guide, with and without the schema, in either language', async () => {
   const a = await s.call('skyline_get_input_guide');
   assert.match(a.data.guide_markdown, /schema_version: 3/);
+  assert.equal(a.data.lang, 'en');
+  const j = await s.call('skyline_get_input_guide', { lang: 'ja' });
+  assert.match(j.data.guide_markdown, /入力の書き方/);
+  assert.match(j.data.dose_types.eff_AP, /実効線量/);
   assert.equal(a.data.schema, undefined);
   const b = await s.call('skyline_get_input_guide', { include_schema: true });
   assert.equal(b.data.schema.title, 'SKYLINE deck (fake)');
@@ -172,4 +177,55 @@ test('geometry: many source points are summarized', async () => {
   assert.equal(c.sources.length, MAX_LISTED_SOURCES);
   assert.equal(c.source_points_total, 120);
   assert.deepEqual(c.source_points_extent_m.x, [0, 119]);
+});
+
+test('Japanese: tool descriptions, parameters and instructions', async () => {
+  const t = await connect({ SKYLINE_MCP_LANG: 'ja' });
+  try {
+    const { tools } = await t.client.listTools();
+    const jp = /[\u3040-\u30ff]/;
+    for (const tool of tools) {
+      assert.match(tool.description, jp, tool.name);
+      for (const [k, p] of Object.entries(tool.inputSchema.properties || {})) {
+        assert.match(p.description || '', jp, `${tool.name}.${k}`);
+      }
+    }
+    assert.match(t.client.getInstructions(), jp);
+    const g = await t.call('skyline_get_input_guide');
+    assert.equal(g.data.lang, 'ja');
+    const v = await t.call('skyline_validate', { deck_yaml: GOOD });
+    assert.match(v.data.next_step, jp);
+  } finally {
+    await t.close();
+  }
+});
+
+test('English and Japanese texts describe the same tools and parameters', async () => {
+  const { en } = await import('../src/text/en.js');
+  const { ja } = await import('../src/text/ja.js');
+  assert.deepEqual(Object.keys(ja.tools).sort(), Object.keys(en.tools).sort());
+  for (const k of Object.keys(en.tools)) {
+    assert.deepEqual(Object.keys(ja.tools[k].params || {}).sort(), Object.keys(en.tools[k].params || {}).sort(), k);
+  }
+});
+
+test('source spectra: list, one with origin and notes, and an unknown name', async () => {
+  const l = await s.call('skyline_get_source_spectrum');
+  assert.deepEqual(l.data.spectra.map((x) => x.name),
+    ['cask_photon_envelope_1', 'cask_neutron_cm242_an_22group', 'cask_neutron_cm242_an_fine']);
+  for (const name of l.data.spectra.map((x) => x.name)) {
+    const one = await s.call('skyline_get_source_spectrum', { name });
+    const sp = one.data.spectrum;
+    assert.equal(sp.energies.length, sp.cpd.length, name);
+    assert.equal(sp.cpd[0], 0, name);
+    assert.equal(sp.cpd[sp.cpd.length - 1], 1, name);
+    for (let i = 1; i < sp.cpd.length; i++) {
+      assert.ok(sp.cpd[i] >= sp.cpd[i - 1], `${name} cpd ${i}`);
+      assert.ok(sp.energies[i] > sp.energies[i - 1], `${name} energies ${i}`);
+    }
+    assert.ok(one.data.origin && one.data.notes.length, name);
+    assert.match(one.data.deck_yaml_fragment, /total_intensity: 1/);
+  }
+  const bad = await s.call('skyline_get_source_spectrum', { name: 'nope' });
+  assert.equal(bad.data.error.code, 'SPECTRUM_NOT_FOUND');
 });

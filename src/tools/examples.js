@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { locateSkyline, installFiles } from '../skyline/cli.js';
 import { ToolError } from '../workspace.js';
 import { ok, guarded } from './common.js';
+import { text } from '../text/index.js';
 
 function examplesDir(cfg) {
   const loc = locateSkyline(cfg);
@@ -48,12 +49,11 @@ async function listExamples(dir) {
 }
 
 export function registerExamples(server, ctx) {
+  const TL = text(ctx.cfg.lang).tools.skyline_list_examples;
+  const TG = text(ctx.cfg.lang).tools.skyline_get_example;
   server.registerTool('skyline_list_examples', {
-    title: 'List SKYLINE example decks',
-    description:
-      'List the example input decks that come with SKYLINE (open roof, concrete and iron roofs, photon '
-      + 'and neutron sources, a silo, a wall with a window, several cases, site boundary, cask storage with '
-      + 'representative source spectra). Starting from the closest example is the easiest way to write a deck.',
+    title: TL.title,
+    description: TL.description,
     inputSchema: {},
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, guarded('skyline_list_examples', async () => {
@@ -62,12 +62,10 @@ export function registerExamples(server, ctx) {
   }));
 
   server.registerTool('skyline_get_example', {
-    title: 'Get a SKYLINE example deck',
-    description:
-      'Return the text of one example deck (with its explanatory comments). The name is as listed by '
-      + 'skyline_list_examples; the number alone (e.g. "02") is also accepted.',
+    title: TG.title,
+    description: TG.description,
     inputSchema: {
-      name: z.string().min(1).max(200).describe('example name, e.g. "02_roof_30cm_photon" or "02"'),
+      name: z.string().min(1).max(200).describe(TG.params.name),
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, guarded('skyline_get_example', async ({ name }) => {
