@@ -1,0 +1,12 @@
+# Example 1: a room with an open roof, photon source.
+# 例題 1: 屋根のない部屋、光子線源。
+#
+# A test copy for the fake program.
+#
+#   skyline 01_open_roof_photon.yaml --out 01.txt --out-json 01.json
+schema_version: 3
+title: "example 1"
+cases:
+  - title: "open_roof"
+    building:
+      bounds: {x: [-2, 2], y: [-2, 2], z: [0, 4]}

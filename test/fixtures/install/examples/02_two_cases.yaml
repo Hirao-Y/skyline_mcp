@@ -1,0 +1,8 @@
+# Example 2: two cases.
+# 例題 2: 2 ケース。
+schema_version: 3
+cases:
+  - title: "a"
+    building: {}
+  - title: "b"
+    building: {}

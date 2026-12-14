@@ -1,0 +1,37 @@
+{
+  "name": "skyline-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for SKYLINE, a skyshine dose calculation program: lets an AI write, check and run SKYLINE input decks through the locally installed SKYLINE CLI",
+  "type": "module",
+  "main": "src/index.js",
+  "bin": {
+    "skyline-mcp": "src/index.js"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test \"test/*.test.mjs\"",
+    "test:real": "node --test test/real/real.test.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "skyline",
+    "skyshine",
+    "radiation",
+    "shielding"
+  ],
+  "author": "Yoshihiro Hirao",
+  "license": "UNLICENSED",
+  "private": true,
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^3.25.0"
+  },
+  "files": [
+    "src/",
+    "README.md"
+  ]
+}
