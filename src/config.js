@@ -26,8 +26,13 @@ function intOrNull(v) {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
+// An .mcpb bundle passes "${user_config.x}" unreplaced when the user left an optional
+// setting empty: that counts as not set.
 function nonEmpty(v) {
-  return v === undefined || v === null || String(v).trim() === '' ? null : String(v).trim();
+  if (v === undefined || v === null) return null;
+  const s = String(v).trim();
+  if (s === '' || /^\$\{[^}]*\}$/.test(s)) return null;
+  return s;
 }
 
 function pickLang(env) {

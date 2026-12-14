@@ -44,7 +44,7 @@
    `skyline_validate`、`skyline_geometry`。（済）
 2. ジョブ: `skyline_run`、`skyline_get_result`（状態の確認とジョブの一覧を兼ねる）、`skyline_cancel_job`。
    代表的な線源スペクトル `skyline_get_source_spectrum`。日本語の説明。例題 01〜13 をサイトの例題集の値と照合するテスト。（済）
-3. 配布: .mcpb、npm、README の整備。
+3. 配布: .mcpb、npm、README の整備。（済。npm への公開は未定）
 4. HTTP（必要になったら。poker-mcp の `mcp_server_http.js` と同じ形）。
 
 ## ジョブ（第 2 段階）
@@ -67,3 +67,16 @@
   - `case`・`detectors`・`dose_types` で絞れる。文字の報告は読まない（書式は変わりうる）。
 - HTTP 版を作るときの注意: いまは `createServer()` ごとに JobManager を作る。HTTP でリクエストごとにサーバを作る形にするなら、
   JobManager は全体で 1 つにして共有すること。
+
+## 配布（第 3 段階）
+
+- .mcpb: `manifest.json`（manifest_version 0.3）。`npm run build:mcpb` が `build/mcpb/` に server 一式と本番用の依存だけを集め、
+  `mcpb validate` と `mcpb pack` で `dist/skyline-mcp-<版>.mcpb` を作る。SKYLINE の実行ファイルやデータが紛れ込んでいたら作らない。
+- 利用者の設定（`user_config`）: `skyline_exe`（必須、ファイル）、`skyline_data`（任意、フォルダ）、`language`（既定 ja）、`threads`（任意）。
+  環境変数として server に渡す。空の任意設定は、クライアントによっては `${user_config.x}` のまま渡されるので、その形は「未設定」とみなす。
+- 対応する OS は win32 と linux（SKYLINE の配布物があるもの）。
+- `scripts/check-mcpb.mjs`: 作った .mcpb を展開し、Claude Desktop と同じ処理（`@anthropic-ai/mcpb` の `getMcpConfigForManifest`）で
+  起動コマンドを作り、起動してツールを呼ぶ。
+- npm: `files` は `src/`、`manifest.json`、`README.md`。`bin` は `skyline-mcp`。いまは `"private": true` で公開できないようにしてある。
+  公開するか、使用許諾（推奨 MIT）をどうするかは利用者が決める。
+- .mcpb をサイトのダウンロードページに CLI と並べて置くかどうかも、公開のときに決める。

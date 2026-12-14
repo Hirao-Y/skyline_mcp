@@ -11,7 +11,9 @@
     "start": "node src/index.js",
     "test": "node --test \"test/*.test.mjs\"",
     "test:real": "node --test test/real/real.test.mjs",
-    "test:examples": "node --test --test-concurrency=1 test/real/examples.test.mjs"
+    "test:examples": "node --test --test-concurrency=1 test/real/examples.test.mjs",
+    "build:mcpb": "node scripts/build-mcpb.mjs",
+    "pack:npm": "npm pack --pack-destination dist"
   },
   "keywords": [
     "mcp",
@@ -33,6 +35,10 @@
   },
   "files": [
     "src/",
+    "manifest.json",
     "README.md"
-  ]
+  ],
+  "devDependencies": {
+    "@anthropic-ai/mcpb": "^2.1.2"
+  }
 }

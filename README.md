@@ -27,16 +27,28 @@ SKYLINE 本体は同梱しない。サイトからダウンロードして手元
 | `SKYLINE_MCP_JOB_TIMEOUT_MIN` | 計算を打ち切るまでの分 | 720 |
 | `SKYLINE_MCP_LOG` | `debug` / `info` / `warn` / `error` / `silent`（標準エラーに出す） | `info` |
 
-## Claude Desktop での設定例
+## 入れ方
 
-`claude_desktop_config.json`:
+### Claude Desktop: 拡張（.mcpb）
+
+1. `skyline-mcp-<版>.mcpb` をダブルクリックする（または Claude Desktop の画面にドラッグする。
+   設定 → 拡張機能 → 詳細設定 → 「拡張機能をインストール」からも入れられる）。
+2. 設定の画面で、SKYLINE を展開したフォルダの `skyline.exe` を選ぶ。言語（既定 `ja`）、データのフォルダ、スレッド数は省略できる。
+
+Node.js は Claude Desktop に入っているので、別に入れなくてよい。.mcpb に SKYLINE 本体は入っていない。
+
+### ほかの MCP クライアント: npm
+
+`npx -y skyline-mcp` で起動する（Node.js 18 以上が要る）。クライアントの設定に起動コマンドと環境変数を書く。
+
+Claude Desktop（`claude_desktop_config.json`）、Cursor（`.cursor/mcp.json`）など:
 
 ```json
 {
   "mcpServers": {
     "skyline": {
-      "command": "node",
-      "args": ["C:/Users/yoshi/Desktop/skyline_mcp/src/index.js"],
+      "command": "npx",
+      "args": ["-y", "skyline-mcp"],
       "env": {
         "SKYLINE_EXE": "C:/skyline/skyline-1.0.0-windows-x64/skyline.exe",
         "SKYLINE_MCP_LANG": "ja"
@@ -46,7 +58,27 @@ SKYLINE 本体は同梱しない。サイトからダウンロードして手元
 }
 ```
 
-他の MCP クライアント（Claude Code、VS Code、Cursor など）でも、起動コマンドと環境変数の書き方は同じ。
+Claude Code:
+
+```
+claude mcp add skyline -e SKYLINE_EXE=C:/skyline/skyline-1.0.0-windows-x64/skyline.exe -e SKYLINE_MCP_LANG=ja -- npx -y skyline-mcp
+```
+
+VS Code（`.vscode/mcp.json`）は最上位のキーが `servers` で、中身は同じ形。
+
+手元のリポジトリから動かすときは、`"command": "node", "args": ["C:/Users/yoshi/Desktop/skyline_mcp/src/index.js"]` とする。
+
+## 配布物を作る
+
+```
+npm run build:mcpb                            # dist/skyline-mcp-<版>.mcpb
+node scripts/check-mcpb.mjs dist/skyline-mcp-<版>.mcpb C:\...\skyline.exe
+                                              # 入れたときと同じ手順で展開・起動して確かめる
+npm run pack:npm                              # dist/skyline-mcp-<版>.tgz（npm に出す中身）
+```
+
+`manifest.json`（.mcpb の説明書）と `package.json` の版はそろえる（テストで確かめている）。
+npm への公開（`npm publish`）は、`package.json` の `"private": true` を外し、使用許諾を決めてから行う。
 
 ## ツール
 

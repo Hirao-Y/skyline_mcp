@@ -1,4 +1,7 @@
 node_modules/
 *.log
 *.mcpb
+*.tgz
+build/
+dist/
 .DS_Store

@@ -229,3 +229,20 @@ test('source spectra: list, one with origin and notes, and an unknown name', asy
   const bad = await s.call('skyline_get_source_spectrum', { name: 'nope' });
   assert.equal(bad.data.error.code, 'SPECTRUM_NOT_FOUND');
 });
+
+test('settings: empty and unreplaced bundle placeholders count as not set', async () => {
+  const { loadConfig } = await import('../src/config.js');
+  const c = loadConfig({ SKYLINE_DATA: '${user_config.skyline_data}', SKYLINE_MCP_THREADS: '', SKYLINE_MCP_LANG: '${user_config.language}' });
+  assert.equal(c.dataDir, null);
+  assert.equal(c.threads, null);
+  assert.equal(c.lang, 'en');
+});
+
+test('the bundle manifest lists every tool and has the package version', async () => {
+  const fs = await import('fs');
+  const m = JSON.parse(fs.readFileSync(new URL('../manifest.json', import.meta.url), 'utf8'));
+  const p = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal(m.version, p.version);
+  const { tools } = await s.client.listTools();
+  assert.deepEqual(m.tools.map((t) => t.name).sort(), tools.map((t) => t.name).sort());
+});
