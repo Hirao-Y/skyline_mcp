@@ -4,8 +4,8 @@
 
 ## 決めたこと
 
-- リポジトリは `Hirao-Y/skyline_mcp`（当面は非公開）。npm の名前は `skyline-mcp`。
-  公開と使用許諾は SKYLINE の公開に合わせて利用者が決める（推奨は MIT。SKYLINE のコードもデータも含まないため）。
+- リポジトリは `Hirao-Y/skyline_mcp`。npm の名前は `skyline-mcp`。使用許諾は MIT（利用者の決定 2026-12-15）。npm に公開する。
+  .mcpb は SKYLINE のサイトのダウンロードページに CLI と並べて置く（同日決定）。
 - SKYLINE の実行ファイル・データは同梱しない。利用者がサイトから入れた SKYLINE を呼び出す。
 - 技術は poker-mcp にそろえる: Node.js 18 以上、ESM、`@modelcontextprotocol/sdk`、`zod`。
   通信路（stdio、のちに HTTP）とツールの処理を分け、ツールはすべて `src/server.js` の `createServer()` で登録する。
@@ -44,8 +44,8 @@
    `skyline_validate`、`skyline_geometry`。（済）
 2. ジョブ: `skyline_run`、`skyline_get_result`（状態の確認とジョブの一覧を兼ねる）、`skyline_cancel_job`。
    代表的な線源スペクトル `skyline_get_source_spectrum`。日本語の説明。例題 01〜13 をサイトの例題集の値と照合するテスト。（済）
-3. 配布: .mcpb、npm、README の整備。（済。npm への公開は未定）
-4. HTTP（必要になったら。poker-mcp の `mcp_server_http.js` と同じ形）。
+3. 配布: .mcpb、npm、README の整備。（済）
+4. HTTP（poker-mcp の `mcp_server_http.js` と同じ形）。（済）
 
 ## ジョブ（第 2 段階）
 
@@ -65,8 +65,8 @@
     `WALL_THINNER_THAN_DATA`、`TOLERANCE_NOT_MET`、および重さ serious のもの）。
   - `detail: "detectors"` で検出点ごとの内訳（非散乱線・散乱線、粒子・チャネル・成分・面）と `legend`。`detail: "full"` で結果の JSON 全体。
   - `case`・`detectors`・`dose_types` で絞れる。文字の報告は読まない（書式は変わりうる）。
-- HTTP 版を作るときの注意: いまは `createServer()` ごとに JobManager を作る。HTTP でリクエストごとにサーバを作る形にするなら、
-  JobManager は全体で 1 つにして共有すること。
+- JobManager はサーバの処理ごとに 1 つ（`createContext()`）。HTTP ではリクエストごとに `createServer({ ctx })` で
+  プロトコル側だけを作り、同じ context（設定と JobManager）を共有する。
 
 ## 配布（第 3 段階）
 
@@ -77,6 +77,14 @@
 - 対応する OS は win32 と linux（SKYLINE の配布物があるもの）。
 - `scripts/check-mcpb.mjs`: 作った .mcpb を展開し、Claude Desktop と同じ処理（`@anthropic-ai/mcpb` の `getMcpConfigForManifest`）で
   起動コマンドを作り、起動してツールを呼ぶ。
-- npm: `files` は `src/`、`manifest.json`、`README.md`。`bin` は `skyline-mcp`。いまは `"private": true` で公開できないようにしてある。
-  公開するか、使用許諾（推奨 MIT）をどうするかは利用者が決める。
-- .mcpb をサイトのダウンロードページに CLI と並べて置くかどうかも、公開のときに決める。
+- npm: `files` は `src/`、`manifest.json`、`README.md`、`LICENSE`。`bin` は `skyline-mcp`（stdio）と `skyline-mcp-http`。
+
+## HTTP（第 4 段階）
+
+- `src/http.js`（入口）、`src/http/server.js`、`src/http/config.js`。poker-mcp と同じく、セッションを持たない Streamable HTTP で、
+  POST /mcp ごとにプロトコル側を作って捨てる。応答は JSON（`enableJsonResponse`）。GET /health は認証なし（名前・版・ジョブの数）。
+- 既定は 127.0.0.1:3940（poker-mcp は 3939）。外から届く設定ではトークン（16 文字以上）が必須で、ないと起動しない。
+  トークンはハッシュどうしを時間一定で比べる。Host ヘッダを検査し、Origin 付き（ブラウザ）の要求は断る。本文は 4 MB まで。
+- 外から届く設定では `deck_path` を受け付けない（`SKYLINE_MCP_ALLOW_PATHS` に関わらず）。
+- `skyline_run` は最大 120 秒待つので、HTTP の要求の時間切れは切ってある（`requestTimeout = 0`）。
+- 結果のファイルはサーバ側に残るので、離れたクライアントのために `skyline_get_result` に `include_report`（報告の本文、200 kB まで）を加えた。

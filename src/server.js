@@ -9,7 +9,7 @@ import { registerGuide } from './tools/guide.js';
 import { registerExamples } from './tools/examples.js';
 import { registerDeckTools } from './tools/deck.js';
 import { registerSources } from './tools/sources.js';
-import { registerJobTools } from './tools/jobs.js';
+import { registerJobTools, createJobManager } from './tools/jobs.js';
 import { text } from './text/index.js';
 
 export const VERSION = (() => {
@@ -20,10 +20,22 @@ export const VERSION = (() => {
   }
 })();
 
-/** @param {{cfg?: object}} [opt] */
+/**
+ * What all connections of one server process share: the settings and the jobs.
+ * @param {object} [cfg]
+ */
+export function createContext(cfg = loadConfig()) {
+  return { cfg, version: VERSION, jobs: createJobManager(cfg) };
+}
+
+/**
+ * One MCP server (protocol side). stdio makes one; HTTP makes one per request,
+ * all on the same context.
+ * @param {{cfg?: object, ctx?: object}} [opt]
+ */
 export function createServer(opt = {}) {
-  const cfg = opt.cfg || loadConfig();
-  const ctx = { cfg, version: VERSION };
+  const ctx = opt.ctx || createContext(opt.cfg || loadConfig());
+  const { cfg } = ctx;
   const server = new McpServer(
     { name: 'skyline-mcp', version: VERSION },
     { capabilities: { tools: {} }, instructions: text(cfg.lang).instructions },

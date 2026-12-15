@@ -145,3 +145,10 @@ test('restart: a running job becomes failed, a waiting one runs again', async ()
   assert.equal(q.status, 'succeeded');
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('get_result: the text report on request', async () => {
+  const r = await s.call('skyline_run', { deck_yaml: DECK() });
+  const g = await s.call('skyline_get_result', { job_id: r.data.job_id, include_report: true });
+  assert.equal(g.data.report_text, 'fake report\n');
+  assert.equal(r.data.report_text, undefined);
+});

@@ -1,5 +1,13 @@
 # skyline-mcp
 
+An MCP server for [SKYLINE](https://skyline.radiation-shield.com), a skyshine dose calculation program:
+an AI can start from the examples, write an input deck, check it, look at its geometry, run the calculation and
+read the result with its statistical errors and warnings. SKYLINE itself is not included; install it from its
+web site and point `SKYLINE_EXE` at it. Tool descriptions are available in English and Japanese (`SKYLINE_MCP_LANG`).
+stdio (`skyline-mcp`) and Streamable HTTP (`skyline-mcp-http`). MIT licence.
+
+---
+
 スカイシャイン線量の計算プログラム [SKYLINE](https://skyline.radiation-shield.com) を、AI が MCP のツールで使えるようにするサーバ。
 AI が入力（YAML）を書き、検査し、形状を確かめ、計算して結果を読む。
 
@@ -66,7 +74,27 @@ claude mcp add skyline -e SKYLINE_EXE=C:/skyline/skyline-1.0.0-windows-x64/skyli
 
 VS Code（`.vscode/mcp.json`）は最上位のキーが `servers` で、中身は同じ形。
 
-手元のリポジトリから動かすときは、`"command": "node", "args": ["C:/Users/yoshi/Desktop/skyline_mcp/src/index.js"]` とする。
+手元のリポジトリから動かすときは、`"command": "node", "args": ["<リポジトリ>/src/index.js"]` とする。
+
+### HTTP（Streamable HTTP）
+
+```
+npx -y -p skyline-mcp skyline-mcp-http       # http://127.0.0.1:3940/mcp（この機械の中だけ）
+```
+
+セッションを持たない形で、応答は JSON。`GET /health` で死活を確かめられる。ジョブはすべての接続で共有する。
+
+| 変数 | 内容 | 既定 |
+|---|---|---|
+| `SKYLINE_MCP_HTTP_HOST` | 待ち受けるアドレス | `127.0.0.1`（この機械の中だけ） |
+| `SKYLINE_MCP_HTTP_PORT` | ポート | `3940` |
+| `SKYLINE_MCP_HTTP_TOKEN` | 要求に付けるトークン（`Authorization: Bearer <token>`）。16 文字以上、32 文字以上の乱数を推奨 | なし |
+| `SKYLINE_MCP_HTTP_ALLOWED_HOSTS` | 受け付ける Host 名（カンマ区切り。トンネルの公開名など） | ループバックの名前だけ |
+
+- 外から届く設定（`127.0.0.1` 以外で待ち受ける、または外の Host 名を許す）では、トークンがないと起動しない。
+  またそのときは、入力を文字列（`deck_yaml`）でだけ受け付ける（`deck_path` でサーバのファイルを読ませないため）。
+- ブラウザからの要求（`Origin` 付き）は受け付けない。Host ヘッダを検査する（DNS rebinding 対策）。
+- 結果のファイルはサーバの側に残る。報告の本文は `skyline_get_result` の `include_report: true`、結果の JSON 全体は `detail: "full"` で受け取れる。
 
 ## 配布物を作る
 
@@ -75,10 +103,10 @@ npm run build:mcpb                            # dist/skyline-mcp-<版>.mcpb
 node scripts/check-mcpb.mjs dist/skyline-mcp-<版>.mcpb C:\...\skyline.exe
                                               # 入れたときと同じ手順で展開・起動して確かめる
 npm run pack:npm                              # dist/skyline-mcp-<版>.tgz（npm に出す中身）
+npm publish                                   # npm に公開（npm login のあとで）
 ```
 
 `manifest.json`（.mcpb の説明書）と `package.json` の版はそろえる（テストで確かめている）。
-npm への公開（`npm publish`）は、`package.json` の `"private": true` を外し、使用許諾を決めてから行う。
 
 ## ツール
 
@@ -91,7 +119,7 @@ npm への公開（`npm publish`）は、`package.json` の `"private": true` �
 | `skyline_get_source_spectrum` | 代表的な線源スペクトル（出典と注意つき、入力にそのまま書ける形） |
 | `skyline_geometry` | 入力が表す形状（建屋の内のり m、面ごとの材料と厚さ cm、区切り、線源、検出点） |
 | `skyline_run` | 入力を検査してから計算をジョブで始める。`wait_seconds`（既定 20 秒）のうちに終われば結果をそのまま返す |
-| `skyline_get_result` | ジョブの状態と結果（summary・設定・警告。`detail` で内訳や JSON 全体）。`job_id` を省くとジョブの一覧 |
+| `skyline_get_result` | ジョブの状態と結果（summary・設定・警告。`detail` で内訳や JSON 全体、`include_report` で報告の本文）。`job_id` を省くとジョブの一覧 |
 | `skyline_cancel_job` | 実行中・待機中のジョブを止める |
 
 入力は `deck_yaml`（文字列）か `deck_path`（ファイルのパス）のどちらか一方で渡す。
@@ -107,4 +135,8 @@ npm run test:real                            # 実物の SKYLINE で（stdio 経
 npm run test:examples                        # 例題 13 件を計算し、サイトの例題集の値と照合（数分）
 ```
 
-設計と今後の予定は [docs/DESIGN.md](docs/DESIGN.md)。
+設計は [docs/DESIGN.md](docs/DESIGN.md)。
+
+## 使用許諾
+
+このサーバは MIT License（[LICENSE](LICENSE)）。SKYLINE 本体（実行ファイルとデータ）はこのパッケージに含まれず、SKYLINE 自身の使用許諾に従う。

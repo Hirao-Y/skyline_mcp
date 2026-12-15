@@ -30,6 +30,8 @@ export function cliOptions(a, cfg) {
   return o;
 }
 
+const REPORT_LIMIT = 200_000;
+
 const secs = (from, to) => (from ? Math.round(((to ? Date.parse(to) : Date.now()) - Date.parse(from)) / 100) / 10 : null);
 
 /** What a tool returns about a job: its state, and its result when it has one. */
@@ -76,7 +78,27 @@ export async function jobView(job, jm, L, opt = {}) {
     out.note = `The result has schema_version ${result.schema_version}; this server was written for version 1.`;
   }
   if (job.stderr_warnings?.length) out.program_messages = job.stderr_warnings;
+  if (opt.include_report) {
+    try {
+      const t = await fsp.readFile(job.files.report, 'utf8');
+      out.report_text = t.length > REPORT_LIMIT ? t.slice(0, REPORT_LIMIT) + '\n[... cut: the report is longer]' : t;
+    } catch {
+      out.report_text = null;
+    }
+  }
   return out;
+}
+
+/** The one JobManager of a server process (shared by every connection). */
+export function createJobManager(cfg) {
+  return new JobManager({
+    jobsDir: path.join(cfg.workDir, 'jobs'),
+    exe: () => requireSkyline(cfg).exe,
+    dataDir: cfg.dataDir,
+    concurrency: cfg.concurrency,
+    retentionDays: cfg.retentionDays,
+    timeoutMs: cfg.jobTimeoutMs,
+  });
 }
 
 export function registerJobTools(server, ctx) {
@@ -86,15 +108,7 @@ export function registerJobTools(server, ctx) {
   const TC = L.tools.skyline_cancel_job;
   const { cfg } = ctx;
 
-  const jm = new JobManager({
-    jobsDir: path.join(cfg.workDir, 'jobs'),
-    exe: () => requireSkyline(cfg).exe,
-    dataDir: cfg.dataDir,
-    concurrency: cfg.concurrency,
-    retentionDays: cfg.retentionDays,
-    timeoutMs: cfg.jobTimeoutMs,
-  });
-  ctx.jobs = jm;
+  const jm = ctx.jobs;
 
   const P = TR.params;
   server.registerTool('skyline_run', {
@@ -151,6 +165,7 @@ export function registerJobTools(server, ctx) {
       case: z.number().int().positive().optional().describe(G.case),
       detectors: z.array(z.string()).optional().describe(G.detectors),
       dose_types: z.array(z.string()).optional().describe(G.dose_types),
+      include_report: z.boolean().optional().describe(G.include_report),
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, guarded('skyline_get_result', async (args) => {

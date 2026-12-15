@@ -3,7 +3,7 @@
   "manifest_version": "0.3",
   "name": "skyline-mcp",
   "display_name": "SKYLINE",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Skyshine dose calculation with SKYLINE: write, check and run input decks (SKYLINE itself is installed separately).",
   "long_description": "SKYLINE computes skyshine dose rates around a box-shaped building with the line-beam response function method. This extension lets the AI start from the examples, write an input deck, check it, look at its geometry, run the calculation and read the result with its statistical errors and warnings.\n\nSKYLINE is not included: download it from https://skyline.radiation-shield.com and choose skyline.exe in the settings of this extension.\n\nスカイシャイン線量の計算プログラム SKYLINE を、AI が使えるようにする拡張です。SKYLINE 本体は含みません。サイトからダウンロードし、この拡張の設定で skyline.exe を選んでください。",
   "author": {
@@ -17,7 +17,9 @@
     "entry_point": "src/index.js",
     "mcp_config": {
       "command": "node",
-      "args": ["${__dirname}/src/index.js"],
+      "args": [
+        "${__dirname}/src/index.js"
+      ],
       "env": {
         "SKYLINE_EXE": "${user_config.skyline_exe}",
         "SKYLINE_DATA": "${user_config.skyline_data}",
@@ -56,21 +58,63 @@
     }
   },
   "tools": [
-    { "name": "skyline_info", "description": "Check that SKYLINE and its data are found; versions and settings." },
-    { "name": "skyline_get_input_guide", "description": "How to write a SKYLINE input deck (and its JSON schema)." },
-    { "name": "skyline_list_examples", "description": "List the example decks that come with SKYLINE." },
-    { "name": "skyline_get_example", "description": "Get one example deck." },
-    { "name": "skyline_get_source_spectrum", "description": "Representative source spectra, ready for a deck." },
-    { "name": "skyline_validate", "description": "Check a deck without calculating; errors with line and column." },
-    { "name": "skyline_geometry", "description": "The geometry a deck describes: building, walls, sources, detectors." },
-    { "name": "skyline_run", "description": "Check a deck and run the calculation as a job." },
-    { "name": "skyline_get_result", "description": "State and result of a job: dose rates, statistical errors, warnings." },
-    { "name": "skyline_cancel_job", "description": "Stop a running or waiting job." }
+    {
+      "name": "skyline_info",
+      "description": "Check that SKYLINE and its data are found; versions and settings."
+    },
+    {
+      "name": "skyline_get_input_guide",
+      "description": "How to write a SKYLINE input deck (and its JSON schema)."
+    },
+    {
+      "name": "skyline_list_examples",
+      "description": "List the example decks that come with SKYLINE."
+    },
+    {
+      "name": "skyline_get_example",
+      "description": "Get one example deck."
+    },
+    {
+      "name": "skyline_get_source_spectrum",
+      "description": "Representative source spectra, ready for a deck."
+    },
+    {
+      "name": "skyline_validate",
+      "description": "Check a deck without calculating; errors with line and column."
+    },
+    {
+      "name": "skyline_geometry",
+      "description": "The geometry a deck describes: building, walls, sources, detectors."
+    },
+    {
+      "name": "skyline_run",
+      "description": "Check a deck and run the calculation as a job."
+    },
+    {
+      "name": "skyline_get_result",
+      "description": "State and result of a job: dose rates, statistical errors, warnings."
+    },
+    {
+      "name": "skyline_cancel_job",
+      "description": "Stop a running or waiting job."
+    }
   ],
   "tools_generated": false,
-  "keywords": ["skyshine", "radiation", "shielding", "dose", "SKYLINE"],
+  "keywords": [
+    "skyshine",
+    "radiation",
+    "shielding",
+    "dose",
+    "SKYLINE"
+  ],
   "compatibility": {
-    "platforms": ["win32", "linux"],
-    "runtimes": { "node": ">=18.0.0" }
-  }
+    "platforms": [
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=18.0.0"
+    }
+  },
+  "license": "MIT"
 }

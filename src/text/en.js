@@ -100,6 +100,7 @@ when the user asks, and say so with the result.`,
         case: 'only this case (1-based)',
         detectors: 'only these detectors (names)',
         dose_types: 'only these dose types',
+        include_report: 'also return the text report of SKYLINE (for reading or saving it; take numbers from the result, not from the report)',
       },
     },
     skyline_cancel_job: {

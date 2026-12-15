@@ -95,6 +95,7 @@ skyline_geometry で形状を確かめ、skyline_run で計算し、skyline_get_
         case: 'このケースだけ（1 から数える）',
         detectors: 'これらの検出点だけ（名前）',
         dose_types: 'これらの線量の種類だけ',
+        include_report: 'SKYLINE の文字の報告も返す（読んだり保存したりするため。数値は報告からではなく結果から取ること）',
       },
     },
     skyline_cancel_job: {

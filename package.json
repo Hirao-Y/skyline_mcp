@@ -1,11 +1,12 @@
 {
   "name": "skyline-mcp",
-  "version": "0.2.0",
-  "description": "MCP server for SKYLINE, a skyshine dose calculation program: lets an AI write, check and run SKYLINE input decks through the locally installed SKYLINE CLI",
+  "version": "0.3.0",
+  "description": "MCP server for SKYLINE (skyshine dose calculation): lets an AI write, check and run SKYLINE input decks through a locally installed SKYLINE. SKYLINE itself is not included.",
   "type": "module",
   "main": "src/index.js",
   "bin": {
-    "skyline-mcp": "src/index.js"
+    "skyline-mcp": "src/index.js",
+    "skyline-mcp-http": "src/http.js"
   },
   "scripts": {
     "start": "node src/index.js",
@@ -13,7 +14,8 @@
     "test:real": "node --test test/real/real.test.mjs",
     "test:examples": "node --test --test-concurrency=1 test/real/examples.test.mjs",
     "build:mcpb": "node scripts/build-mcpb.mjs",
-    "pack:npm": "npm pack --pack-destination dist"
+    "pack:npm": "npm pack --pack-destination dist",
+    "start:http": "node src/http.js"
   },
   "keywords": [
     "mcp",
@@ -24,8 +26,8 @@
     "shielding"
   ],
   "author": "Yoshihiro Hirao",
-  "license": "UNLICENSED",
-  "private": true,
+  "license": "MIT",
+  "homepage": "https://skyline.radiation-shield.com",
   "engines": {
     "node": ">=18.0.0"
   },
@@ -33,12 +35,13 @@
     "@modelcontextprotocol/sdk": "^1.32.2",
     "zod": "^3.25.0"
   },
+  "devDependencies": {
+    "@anthropic-ai/mcpb": "^2.1.2"
+  },
   "files": [
     "src/",
     "manifest.json",
-    "README.md"
-  ],
-  "devDependencies": {
-    "@anthropic-ai/mcpb": "^2.1.2"
-  }
+    "README.md",
+    "LICENSE"
+  ]
 }
