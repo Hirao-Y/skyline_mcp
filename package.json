@@ -28,6 +28,13 @@
   "author": "Yoshihiro Hirao",
   "license": "MIT",
   "homepage": "https://skyline.radiation-shield.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hirao-Y/skyline_mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Hirao-Y/skyline_mcp/issues"
+  },
   "engines": {
     "node": ">=18.0.0"
   },
